@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "taro-sudoku",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  // public 文件夹就是网站本身
+  "assets": { "directory": "./public" },
+  // 存榜单的数据库。不用手动建，第一次部署时会自动创建
+  "d1_databases": [{ "binding": "DB" }],
+  // 对战大厅：一个一直在线的小程序，负责配对和传消息（src/arena.js）
+  "durable_objects": { "bindings": [{ "name": "ARENA", "class_name": "Arena" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Arena"] }],
+  // 防刷：同一个网络每分钟最多开 20 局
+  "ratelimits": [
+    { "name": "START_LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }
+  ]
+}

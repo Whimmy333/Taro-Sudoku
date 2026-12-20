@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>芋球数独</title>
+<meta name="description" content="一个图形推理小游戏：每行每列每种配料只出现一次，推出问号是什么。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap">
+<style>
+/* 颜色都在这里改：前一个是浅色模式，后一个是深色模式 */
+:root{color-scheme:light dark;
+  --bg:light-dark(#dccbf2,#1c1130);--ink:light-dark(#2a1640,#f3ecfb);--mute:light-dark(#5f4a7a,#b9a6d3);
+  --head:light-dark(#5b3a8c,#3a2263);--tray:light-dark(#7a55ad,#47307a);--cell:light-dark(#8d69be,#583e8e);
+  --dish:light-dark(#fffdf8,#efe7fa);--rim:light-dark(#e6d9f5,#cdbbe6);--card:light-dark(#f4ecfc,#2a1b47);
+  --mango:#ffc53d;--ok:light-dark(#1c7a45,#6fd39a);--bad:light-dark(#b3243a,#ff9aa8);
+  --title:"ZCOOL KuaiLe","PingFang SC","Noto Sans SC","Noto Sans CJK SC",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "PingFang SC","Hiragino Sans GB","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+h1,h2,p,ol,ul{margin:0}h1,h2{font-family:var(--title);font-weight:400;line-height:1.15}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--mango);outline-offset:2px}
+svg{display:block;width:100%;height:100%}.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--head);color:#fff}
+.bar{max-width:1040px;margin:0 auto;padding:14px 20px 12px;display:flex;align-items:center;gap:14px}
+.mascot{flex:none;width:60px;height:60px}
+h1{font-size:clamp(25px,8vw,34px)}
+.bar p{font-size:15px;line-height:1.45;opacity:.92}.bar p span{display:inline-block}
+.bar{position:relative}h1{white-space:nowrap}
+.bar button{position:absolute;top:10px;right:16px;min-width:48px;min-height:44px;padding:0 10px;border-radius:12px;background:#ffffff24;font-size:14px;font-weight:600}
+/* 遮阳棚的波浪边：黄白两种半圆交替 */
+.awning{height:20px;background:radial-gradient(16px 19px at 16px 0,var(--mango) 97%,#0000) 0 0/64px 24px repeat-x,radial-gradient(16px 19px at 16px 0,#fff 97%,#0000) 32px 0/64px 24px repeat-x}
+</style>
+<header>
+  <div class="bar">
+    <div class="mascot" id="mascot"></div>
+    <div><h1 data-t="title"></h1><p><span data-t="rule1"></span> <span data-t="rule2"></span></p></div>
+    <button id="lang"></button>
+  </div>
+</header>
+<div class="awning"></div>
+
+<style>
+main{max-width:1040px;margin:0 auto;padding:14px 16px 40px;display:grid;gap:18px}
+@media(min-width:860px){main{grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:36px;padding-top:26px;align-items:start}}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.top>div:last-child{margin-left:auto}
+.seg{display:inline-flex;background:var(--card);border-radius:14px;padding:4px}
+.seg button{min-height:44px;padding:0 clamp(7px,2.2vw,14px);font-size:clamp(13px,3.9vw,16px);white-space:nowrap;border-radius:11px;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--head);color:#fff}
+.now{font-family:var(--title);font-size:clamp(19px,5.6vw,24px);white-space:nowrap;line-height:1.1;text-align:right;font-variant-numeric:tabular-nums}
+.now.low{color:var(--bad)}
+.pearls{display:flex;gap:4px;justify-content:flex-end;margin-top:5px}
+.pearls i{width:9px;height:9px;border-radius:50%;background:var(--card)}
+.pearls i.on{background:var(--head);box-shadow:inset 2px 2px 0 #ffffff59}
+.pearls.five i{width:13px;height:13px}.pearls .good{background:var(--ok)}.pearls .fail{background:var(--bad)}.pearls .cur{background:var(--mango)}
+:root[data-theme=dark] .pearls i.on{background:var(--mango)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .pearls i.on{background:var(--mango)}}
+.tray{background:var(--tray);border-radius:26px;padding:14px;box-shadow:0 7px 0 var(--head)}
+.grid{display:grid;gap:7px}
+.cell{position:relative;display:block;width:100%;aspect-ratio:1;border-radius:16px;background:var(--cell);padding:5%}
+.cell.lane{background:color-mix(in srgb,var(--cell) 72%,#fff)}
+.dish{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--dish);box-shadow:inset 0 0 0 4px var(--rim);padding:13%;color:#2a1640}
+.cell.ask .dish{background:var(--mango);box-shadow:inset 0 0 0 4px #ffe19a;font:400 34px/1 var(--title);padding:0}
+.cell.sel{outline:3px solid #fff;outline-offset:-1px}
+.cell.draft .dish{background:#0000;box-shadow:none;outline:2px dashed #fff;outline-offset:-3px}
+.cell.draft svg{opacity:.75}
+.cell.done .dish{background:#ffe9ae;box-shadow:inset 0 0 0 4px var(--mango);animation:pop .45s}
+.cell b{position:absolute;top:0;left:0;min-width:21px;height:21px;border-radius:11px;background:#fff;color:#2a1640;font-size:13px;line-height:21px;text-align:center}
+@keyframes pop{40%{transform:scale(1.16) rotate(-5deg)}70%{transform:scale(.95) rotate(3deg)}}
+.under{min-height:112px;margin-top:16px;display:grid;gap:8px;align-content:start}
+.jars{display:flex;justify-content:center;gap:9px}
+.jars button{flex:0 1 66px;aspect-ratio:1;border-radius:18px;background:var(--dish);padding:8px;box-shadow:0 4px 0 var(--rim);transition:transform .1s}
+.jars button:active{transform:translateY(3px)}
+.say{text-align:center;min-height:26px;text-wrap:balance}
+.say b{font-size:18px}.say .ok{color:var(--ok)}.say .bad{color:var(--bad)}
+.big{display:block;width:100%;min-height:54px;border-radius:18px;background:var(--mango);color:#2a1640;font:400 22px/1 var(--title);box-shadow:0 4px 0 #d99a12}
+.big:active{transform:translateY(3px);box-shadow:0 1px 0 #d99a12}
+.tools{display:flex;gap:8px;margin-top:10px}
+.tools button,.more{flex:1;min-height:44px;border-radius:14px;background:var(--card);font-weight:600;font-size:15px}
+.tools button:disabled{opacity:.45;cursor:default}
+.intro{text-align:center;color:#fff;padding:26px 10px}
+.intro .num{font:400 60px/1 var(--title);margin:4px 0}
+.intro p{margin:0 auto 18px;max-width:26em}
+.intro .team{font:400 26px/1.3 var(--title);margin-bottom:10px}
+.ghost{display:block;width:100%;min-height:46px;margin-top:14px;border-radius:16px;background:#ffffff24;font-weight:600}
+.intro .link{display:block;padding:10px 12px;margin-bottom:12px;border-radius:12px;background:#ffffff24;font-size:14px;overflow-wrap:anywhere;user-select:all}
+/* 对战时棋盘上方的双方进度 */
+.vs{display:flex;justify-content:space-between;gap:10px;color:#fff;font-size:15px;font-weight:600;margin:-2px 4px 10px}
+.vs div{display:flex;align-items:center;gap:7px}.vs div:last-child{flex-direction:row-reverse;text-align:right}
+.vs .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:7em}
+.dots{display:flex;gap:3px;flex:none}.dots i{width:11px;height:11px;border-radius:50%;background:#ffffff40}.dots .good{background:#7fe0a8}.dots .fail{background:#ff8fa0}
+</style>
+<main>
+  <section>
+    <div class="top">
+      <div class="seg"><button id="m-level" data-t="mLevel"></button><button id="m-timed" data-t="mTimed"></button><button id="m-world" data-t="mWorld" class="hide"></button><button id="m-duel" data-t="mDuel" class="hide"></button></div>
+      <div><div class="now" id="now"></div><div class="pearls" id="pearls"></div></div>
+    </div>
+    <div class="tray"><div id="board"></div></div>
+    <div id="play">
+      <div class="under" id="under"></div>
+      <div class="tools" id="tools"><button id="hint" data-t="hint"></button><button id="clear" data-t="clear"></button><button id="skip" data-t="skip"></button></div>
+    </div>
+  </section>
+
+  <style>
+  .side{display:grid;gap:16px}
+  .card{background:var(--card);border-radius:22px;padding:18px}
+  .card h2{font-size:23px;margin-bottom:8px}
+  .card ol,.card ul{padding-left:1.4em;display:grid;gap:7px}
+  .card p+ol,.card ol+p{margin-top:8px}
+  .i{display:inline-block;width:1.35em;height:1.35em;vertical-align:-.32em;margin:0 2px}
+  .score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+  .score b{display:block;font:400 32px/1.15 var(--title);font-variant-numeric:tabular-nums}
+  .score span{font-size:14px;color:var(--mute)}
+  /* 世界榜 */
+  .rank{list-style:none;padding:0!important;gap:4px!important}
+  .rank li{display:grid;grid-template-columns:2.2em 1.7em minmax(0,1fr) auto;align-items:center;gap:6px;padding:7px 12px 7px 6px;border-radius:13px}
+  .rank li.me{background:var(--mango);color:#2a1640}
+  .rank .no{font:400 20px/1 var(--title);text-align:center}
+  .rank .flag{font-size:21px;line-height:1}
+  .rank .who{line-height:1.3}.rank small{display:block;font-size:13px;color:var(--mute)}.rank .me small{color:inherit}
+  .rank .pts{font:400 23px/1 var(--title);font-variant-numeric:tabular-nums}
+  .card .seg{background:var(--bg);margin-bottom:10px}
+  .more{width:100%;margin-top:8px;background:var(--bg)}
+  .card .fine{font-size:14px;color:var(--mute);margin-top:10px}
+  .miss{border-top:2px solid var(--bg);padding-top:14px;margin-top:14px}
+  .miss .tray{width:216px;padding:8px;border-radius:16px;box-shadow:none;margin-bottom:10px}
+  .miss .grid{gap:4px}.miss .cell{border-radius:9px}.miss .cell b{min-width:16px;height:16px;font-size:13px;line-height:16px}
+  .miss .dish,.miss .cell.done .dish{box-shadow:none}
+  </style>
+  <div class="side">
+    <section class="card hide" id="why" aria-live="polite"></section>
+    <section class="card hide" id="world"></section>
+    <section class="card score"><div><b id="s-streak"></b><span data-t="streak"></span></div><div><b id="s-top"></b><span data-t="top"></span></div><div><b id="s-best"></b><span data-t="best"></span></div></section>
+    <section class="card"><h2 data-t="howTitle"></h2><ol id="how"></ol></section>
+  </div>
+</main>
+
+<script src="puzzle.js"></script>
+
+<script>
+{
+const { EMPTY, LEVELS } = Puzzle;
+const $ = id => document.getElementById(id);
+const GAME_SECONDS = 360;                // 计时赛时长
+const ROUND = 5;                         // 世界赛和对战一局几题，要和服务器一致
+const MODES = ['level', 'timed', 'world', 'duel'];
+
+/* ============================================================
+   文字：中文和英文各一份。想加别的语言，照着加一组
+   ============================================================ */
+const TEXT = {
+  zh: {
+    other: 'EN', title: '芋球数独', rule1: '每行每列，每种配料只出现一次。', rule2: '推出 ? 是什么。',
+    mLevel: '闯关', mTimed: '计时', mWorld: '世界', mDuel: '对战', level: n => `第 ${n} 关`,
+    hint: '提示一步', clear: '清空草稿', skip: '换一题', next: '下一题', go: '开始', again: '再来一轮',
+    names: ['芋球', '西瓜', '仙草', '果冻', '杨桃'],
+    streak: '连对', top: '最高关', best: '计时最佳', howTitle: '怎么玩',
+    how: ['直接点下面的配料，就是回答 ? 是什么。答对升一关，答错退一关，一共 10 关。', '想打草稿：先点一个空格，再点配料。再放一次同样的配料就擦掉。', '先看 ? 的行和列排除了谁，排除不完，就找某种配料在别的行列里只能放哪一格。', '答完会一步步讲推理。每题都能推出来，不用猜。'],
+    ask: '问号', empty: '空格', draft: '草稿', drafting: '正在打草稿', enough: '线索够了，看看 ? 的行和列，可以作答了',
+    right: '答对啦！', wrong: '不对哦，', itIs: x => `是${x}`,
+    timedIntro: '6 分钟能答对几题？从第 1 关开始，答对升关，答错退关。中途不告诉你对错，时间到了一起看。',
+    timeUp: '时间到，答对', timedEnd: (top, rec, miss) => `最高到第 ${top} 关${rec ? '，新纪录！' : '。'}${miss ? '错的题在下面，有讲解。' : ''}`,
+    whyTitle: x => `为什么是${x}`, missTitle: '错题讲解',
+    at: (r, c) => `${r}行${c}列`, list: a => a.join('、'), end: '。',
+    stepsFirst: n => `先推出盘子上标数字的 ${n} 格：`, step: (at, x, why) => `${at}是${x}：${why}`, finally: '最后看 ?：',
+    line: (row, k) => `第 ${k} ${row ? '行' : '列'}`,
+    lastGap: (line, x, isQ) => `${line}只剩${isQ ? ' ? ' : '这一格'}是空的，缺的正好是${x}`,
+    onlySpot: (line, x, plain, cells, row, isQ) => `${line}还缺${x}，其他空格（${cells}）所在的${row ? '列' : '行'}都有${plain}了，只能放在${isQ ? ' ? ' : '这一格'}`,
+    onlyOne: (r, inRow, c, inCol, x) => `${inRow ? `第 ${r} 行有${inRow}` : ''}${inRow && inCol ? '，' : ''}${inCol ? `第 ${c} 列${inRow ? '还' : ''}有${inCol}` : ''}，只剩${x}`,
+    clash: (x, where) => `你选的${x}，${where.join('和')}里已经有了。`, noClash: x => `你选的${x}和已有的配料不直接冲突，要推完上面的步骤才能排除。`,
+    noAnswer: '这题超时了。',
+    worldIntro: '5 题，每题 30 秒。答对率会算进你所在地的成绩，中途退出没答的也算错。', playFor: x => `代表 ${x} 出战`, noPlace: '没认出你在哪里，这局不计入榜单。',
+    worldEnd: '答对', rankNow: (x, n) => `${x}现在排第 ${n}。`, missBelow: '错的题在下面，有讲解。', wait: '正在准备…', checking: '正在判题…',
+    errNet: '连不上服务器，这局没打完。检查一下网络再来。', errFast: '玩得太快啦，等一分钟再来。',
+    duelIntro: '和随机一个人比同样的 5 题，每题 30 秒。答对多的赢，一样多就比谁快。', duelInvited: '朋友约你对战！5 题，每题 30 秒。答对多的赢，一样多就比谁快。',
+    find: '找对手', accept: '接受挑战', invite: '邀请朋友', looking: '正在找对手…', lookingNote: '人少的时候要等一会儿，也可以叫朋友来。',
+    roomTitle: '等朋友来', roomNote: '把链接发给朋友，他点开就能开始。这个页面先别关。', copy: '复制链接', copied: '复制好了', cancel: '不等了', roomGone: '朋友暂时不在。让他也打开这个链接，你在这里等就行。',
+    you: '你', someone: '神秘玩家', waitRival: '你答完了，等对方答完…', win: '你赢了！', lose: '这次他赢了', draw: '平手！', left: '对方中途离开了。',
+    times: (a, b) => `你用了 ${a}，对方用了 ${b}。`, friends: '好友对战不计入榜单。', same_network: '你们在同一个网络，这局不计入榜单。',
+    board: '世界榜', solo: '答题榜', duel: '对战榜', noRows: '还没有人上榜，来当第一个吧。', soloN: n => `${n.toLocaleString('zh-CN')} 题`, duelN: n => `${n.toLocaleString('zh-CN')} 局`, all: '看全部', fewer: '收起',
+    soloFine: '得分是正确率，题数少的会先往 50 分靠，玩的人多了才准。', duelFine: '得分是胜率，局数少的会先往 50 分靠，玩的人多了才准。', fine: '所在地按网络位置判断，不用登录，也不保存 IP 地址。',
+  },
+  en: {
+    other: '中文', title: 'Taro Sudoku', rule1: 'No repeats in any row or column.', rule2: 'What is the ?',
+    mLevel: 'Levels', mTimed: 'Timed', mWorld: 'World', mDuel: 'Duel', level: n => `Level ${n}`,
+    hint: 'Hint', clear: 'Clear marks', skip: 'New puzzle', next: 'Next puzzle', go: 'Start', again: 'Play again',
+    names: ['taro ball', 'watermelon', 'grass jelly', 'blue jelly', 'star fruit'],
+    streak: 'Streak', top: 'Top level', best: 'Timed best', howTitle: 'How to play',
+    how: ['Tap a topping to answer the ?. Right moves you up a level, wrong moves you down. There are 10 levels.', 'To pencil in a guess, tap an empty cell first, then a topping. Place the same one again to erase it.', 'Start with the row and column of the ?. If that is not enough, look for a topping that fits only one cell in another row or column.', 'After each answer you see the reasoning, step by step. You never have to guess.'],
+    ask: 'question mark', empty: 'empty', draft: 'pencilled', drafting: 'Pencilling in', enough: 'You have enough now. Check the row and column of the ?.',
+    right: 'Correct!', wrong: 'Not quite. ', itIs: x => `It is ${x}`,
+    timedIntro: 'How many can you solve in 6 minutes? You start at level 1. Right moves you up, wrong moves you down, and you see the results at the end.',
+    timeUp: "Time's up. You got", timedEnd: (top, rec, miss) => `You reached level ${top}. ${rec ? 'New record! ' : ''}${miss ? 'The ones you missed are explained below.' : ''}`,
+    whyTitle: x => `Why it is ${x}`, missTitle: 'The ones you missed',
+    at: (r, c) => `row ${r}, column ${c}`, list: a => a.join(', '), end: '.',
+    stepsFirst: n => n === 1 ? 'First work out the numbered cell:' : `First work out the ${n} numbered cells:`, step: (at, x, why) => `${at[0].toUpperCase() + at.slice(1)} is ${x}. ${why}`, finally: 'Now the ?. ',
+    line: (row, k) => `${row ? 'Row' : 'Column'} ${k}`,
+    lastGap: (line, x, isQ) => `${line} has only ${isQ ? 'the ?' : 'this cell'} left, and ${x} is missing`,
+    onlySpot: (line, x, plain, cells, row, isQ) => `${line} still needs ${x}. Its other empty cells (${cells}) already have ${plain} in their ${row ? 'column' : 'row'}, so it goes ${isQ ? 'in the ?' : 'here'}`,
+    onlyOne: (r, inRow, c, inCol, x) => `${inRow ? `Row ${r} has ${inRow}` : ''}${inRow && inCol ? ' and column ' + c + ' has ' : inCol ? `Column ${c} has ` : ''}${inCol}, so only ${x} is left`,
+    clash: (x, where) => `You picked ${x}, which is already in ${where.join(' and ').replace(/Row/g, 'row').replace(/Column/g, 'column')}.`, noClash: x => `You picked ${x}. It does not clash directly, so you need the steps above to rule it out.`,
+    noAnswer: 'You ran out of time on this one.',
+    worldIntro: '5 puzzles, 30 seconds each. Your answers count toward your country or region. If you leave early, the rest count as wrong.', playFor: x => `Playing for ${x}`, noPlace: 'We could not tell where you are, so this round will not count.',
+    worldEnd: 'You got', rankNow: (x, n) => `${x} is now number ${n}. `, missBelow: 'The ones you missed are explained below.', wait: 'Getting ready…', checking: 'Checking…',
+    errNet: 'Could not reach the server, so this round stopped. Check your connection and try again.', errFast: 'That was fast! Wait a minute, then play again.',
+    duelIntro: 'Race a random player on the same 5 puzzles, 30 seconds each. Most correct wins. If you tie, the faster player wins.', duelInvited: 'A friend challenged you! 5 puzzles, 30 seconds each. Most correct wins. If you tie, the faster player wins.',
+    find: 'Find a rival', accept: 'Accept', invite: 'Invite a friend', looking: 'Looking for a rival…', lookingNote: 'This can take a while when few people are online. You can also invite a friend.',
+    roomTitle: 'Waiting for your friend', roomNote: 'Send this link to a friend. The duel starts when they open it. Keep this page open.', copy: 'Copy link', copied: 'Copied', cancel: 'Stop waiting', roomGone: 'Your friend is not here right now. Ask them to open the same link, and keep this page open.',
+    you: 'You', someone: 'Mystery player', waitRival: 'You are done. Waiting for your rival…', win: 'You win!', lose: 'They win this one', draw: "It's a draw!", left: 'Your rival left early. ',
+    times: (a, b) => `You took ${a}, they took ${b}. `, friends: 'Duels with friends do not count toward the ranking. ', same_network: 'You are both on the same network, so this one does not count. ',
+    board: 'World ranking', solo: 'Puzzles', duel: 'Duels', noRows: 'Nobody is on the board yet. Be the first.', soloN: n => `${n.toLocaleString('en')} ${n === 1 ? 'puzzle' : 'puzzles'}`, duelN: n => `${n.toLocaleString('en')} ${n === 1 ? 'duel' : 'duels'}`, all: 'Show all', fewer: 'Show fewer',
+    soloFine: 'The score is the share of correct answers. It starts near 50 and gets more accurate as more people play. ', duelFine: 'The score is the win rate. It starts near 50 and gets more accurate as more people play. ', fine: 'Location comes from your network. No sign-in, and IP addresses are not stored.',
+  },
+};
+
+/* ============================================================
+   配料的样子，顺序和上面的 names 一致
+   ============================================================ */
+const face = (y, c = '#2a1640') => `<g fill="${c}"><circle cx="19" cy="${y}" r="2"/><circle cx="29" cy="${y}" r="2"/></g><path d="M21.5 ${y + 3}q2.5 2.6 5 0" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round"/>`;
+const petals = [0, 90, 180, 270].map(a => `<ellipse cx="24" cy="12.5" rx="10" ry="10.5" transform="rotate(${a} 24 24)"/>`).join('');
+const star = (R, r) => [...Array(10).keys()].map(k => { const d = k % 2 ? r : R, a = Math.PI / 5 * k; return (24 + d * Math.sin(a)).toFixed(1) + ',' + (25.5 - d * Math.cos(a)).toFixed(1); }).join(' ');
+const ART = [
+  `<circle cx="24" cy="24" r="20" fill="#a482d6"/><path d="M10 17a17 17 0 0 1 11-8" fill="none" stroke="#d9c5f5" stroke-width="3.5" stroke-linecap="round"/><g fill="#7b58b3"><circle cx="13" cy="31" r="1.6"/><circle cx="34" cy="13" r="1.6"/><circle cx="37" cy="31" r="1.3"/><circle cx="24" cy="39" r="1.5"/></g>${face(24)}`,
+  `<path d="M24 5 44 38Q24 47 4 38Z" fill="#2f9e58" stroke="#2f9e58" stroke-width="3" stroke-linejoin="round"/><path d="M24 7 41.5 35.5Q24 43 6.5 35.5Z" fill="#eafbe2"/><path d="M24 8 39.5 33Q24 39.5 8.5 33Z" fill="#f0485c" stroke="#f0485c" stroke-width="1.5" stroke-linejoin="round"/><g fill="#5c1020"><ellipse cx="24" cy="16" rx="1.3" ry="2"/><ellipse cx="14.5" cy="31" rx="1.3" ry="2"/><ellipse cx="33.5" cy="31" rx="1.3" ry="2"/></g>${face(26, '#5c1020')}`,
+  `<rect x="5" y="5" width="38" height="38" rx="7" fill="#3b3350"/><path d="M11 17v-3q0-3 3-3h7" fill="none" stroke="#8c82a8" stroke-width="3.5" stroke-linecap="round"/>${face(25, '#fff')}`,
+  `<g fill="#3f8fe8">${petals}</g><circle cx="24" cy="24" r="11" fill="#bfe0ff"/>${face(23)}`,
+  `<polygon points="${star(21, 11.5)}" fill="#f7b51d" stroke="#f7b51d" stroke-width="4" stroke-linejoin="round"/><polygon points="${star(16, 8.5)}" fill="#ffd964" stroke="#ffd964" stroke-width="2" stroke-linejoin="round"/>${face(24)}`,
+];
+
+/* ============================================================
+   状态和存档：浏览器不让存也能照常玩
+   ============================================================ */
+const SAVE = 'taro-sudoku';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(SAVE)) || {}; } catch { /* 没有存档 */ }
+
+const S = {
+  mode: 'level',       // level 闯关 | timed 计时 | world 世界 | duel 对战
+  phase: 'play',       // ready 开始前 | play 答题中 | wait 等服务器 | answered 已作答 | over 结束
+  lang: TEXT[saved.lang] ? saved.lang : /^zh/i.test(navigator.language) ? 'zh' : 'en',
+  level: saved.level || 1, top: saved.top || 1, best: saved.best || 0, streak: saved.streak || 0,
+  puzzle: saved.puzzle || null, drafts: saved.drafts || {}, picked: saved.picked ?? null,
+  sel: -1, hintStep: null, run: null, timer: 0,
+  board: null, tab: 'solo', showAll: false,   // board 是世界榜；连不上服务器时一直是 null
+  room: (location.hash.match(/^#duel-([a-z0-9]{6})$/) || [])[1] || null,   // 从朋友的邀请链接进来
+};
+let levelSave = null;                    // 去玩别的模式时，先把闯关的进度放在这里
+function save() {
+  const { level, puzzle, drafts, picked } = levelSave || S;
+  const keep = { level, puzzle, drafts, picked, top: S.top, best: S.best, streak: S.streak, lang: S.lang };
+  try { localStorage.setItem(SAVE, JSON.stringify(keep)); } catch { /* 存不了就算了 */ }
+}
+
+/* ---------- 小工具 ---------- */
+const t = key => TEXT[S.lang][key];
+const art = v => `<svg viewBox="0 0 48 48" aria-hidden="true">${ART[v]}</svg>`;
+const name = v => t('names')[v];
+const tag = v => `<span class="i">${art(v)}</span>${name(v)}`;
+const at = (n, i) => t('at')(Math.floor(i / n) + 1, i % n + 1);
+const clock = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const flag = code => [...code].map(ch => String.fromCodePoint(0x1F1E6 + ch.charCodeAt(0) - 65)).join('');
+function place(code) {                   // SG -> 新加坡 / Singapore
+  try { return new Intl.DisplayNames([S.lang === 'zh' ? 'zh-CN' : 'en'], { type: 'region' }).of(code); } catch { return code; }
+}
+
+/* ============================================================
+   把推理步骤写成人话
+   ============================================================ */
+function sentence(g, n, s, isQ) {
+  const list = a => t('list')(a.map(tag));
+  if (s.line) {
+    const { isRow, k, cells } = s.line, line = t('line')(isRow, k + 1);
+    const others = cells.filter(j => j !== s.i && g[j] === EMPTY);
+    if (!others.length) return t('lastGap')(line, tag(s.v), isQ);
+    return t('onlySpot')(line, tag(s.v), name(s.v), others.map(j => at(n, j)).join(S.lang === 'zh' ? '、' : '; '), isRow, isQ);
+  }
+  const r = Math.floor(s.i / n), c = s.i % n, seen = cells => [...new Set(cells.map(j => g[j]).filter(v => v !== EMPTY))];
+  const inRow = seen(Puzzle.rowCells(n, r)), inCol = seen(Puzzle.colCells(n, c)).filter(v => !inRow.includes(v));
+  return t('onlyOne')(r + 1, list(inRow), c + 1, list(inCol), tag(s.v));
+}
+function whyHTML(p, picked) {
+  const steps = Puzzle.solve(p.clues, p.n, p.target), last = steps.pop(), g = p.clues.slice();
+  let h = '';
+  if (steps.length) h += `<p>${t('stepsFirst')(steps.length)}</p><ol>` + steps.map(s => {
+    const li = `<li>${t('step')(at(p.n, s.i), tag(s.v), sentence(g, p.n, s, false))}${t('end')}</li>`;
+    g[s.i] = s.v; return li;
+  }).join('') + '</ol>';
+  h += `<p>${steps.length ? t('finally') : ''}${sentence(g, p.n, last, true)}${t('end')}</p>`;
+  if (picked === last.v) return h;
+  if (picked == null) return h + `<p style="margin-top:8px">${t('noAnswer')}</p>`;
+  const r = Math.floor(p.target / p.n), c = p.target % p.n, where = [];
+  if (Puzzle.rowCells(p.n, r).some(j => p.clues[j] === picked)) where.push(t('line')(true, r + 1));
+  if (Puzzle.colCells(p.n, c).some(j => p.clues[j] === picked)) where.push(t('line')(false, c + 1));
+  return h + `<p style="margin-top:8px">${where.length ? t('clash')(tag(picked), where) : t('noClash')(tag(picked))}</p>`;
+}
+
+/* ============================================================
+   画棋盘
+   ============================================================ */
+const gridHTML = (p, cell) => `<div class="grid" style="grid-template-columns:repeat(${p.n},minmax(0,1fr))">${p.clues.map((_, i) => cell(i)).join('')}</div>`;
+function solvedGrid(p) {                 // 答完以后：标出推理顺序和答案
+  const mark = {};
+  Puzzle.solve(p.clues, p.n, p.target).forEach((s, k) => mark[s.i] = [s.v, k + 1]);
+  return gridHTML(p, i => i === p.target ? `<div class="cell done"><span class="dish">${art(mark[i][0])}</span></div>`
+    : p.clues[i] !== EMPTY ? `<div class="cell"><span class="dish">${art(p.clues[i])}</span></div>`
+    : mark[i] ? `<div class="cell draft"><span class="dish">${art(mark[i][0])}</span><b>${mark[i][1]}</b></div>`
+    : '<div class="cell"></div>');
+}
+function playGrid(p) {                   // 答题中：空格可以点
+  const r = Math.floor(S.sel / p.n), c = S.sel % p.n;
+  return gridHTML(p, i => {
+    const lane = Math.floor(i / p.n) === r || i % p.n === c ? ' lane' : '', sel = S.sel === i ? ' sel' : '', v = p.clues[i], d = S.drafts[i];
+    if (i === p.target) return `<button class="cell ask${lane}${sel}" id="c${i}" data-i="${i}" aria-label="${at(p.n, i)}, ${t('ask')}"><span class="dish">?</span></button>`;
+    if (v !== EMPTY) return `<div class="cell${lane}" role="img" aria-label="${at(p.n, i)}, ${name(v)}"><span class="dish">${art(v)}</span></div>`;
+    return `<button class="cell${lane}${sel}${d != null ? ' draft' : ''}" id="c${i}" data-i="${i}" aria-label="${at(p.n, i)}, ${d != null ? t('draft') + ' ' + name(d) : t('empty')}">${d != null ? `<span class="dish">${art(d)}</span>` : ''}</button>`;
+  });
+}
+
+/* ============================================================
+   画整个页面
+   ============================================================ */
+const home = code => `${flag(code)} ${place(code)}`;
+function introHTML() {                   // 计时赛和世界赛的开始页、结束页
+  const R = S.run, start = (big, text, btn) => `<div class="intro">${big}<p>${text}</p><button class="big" id="go">${btn}</button></div>`;
+  if (S.mode === 'timed') return S.phase === 'ready'
+    ? start(`<div class="num">${clock(GAME_SECONDS)}</div>`, t('timedIntro'), t('go'))
+    : start(`<div>${t('timeUp')}</div><div class="num">${R.ok} / ${R.total}</div>`, t('timedEnd')(R.top, R.isBest, R.miss.length), t('again'));
+  const you = S.board.you, duel = S.mode === 'duel', ghost = (id, key) => `<button class="ghost" id="${id}">${t(key)}</button>`;
+  const team = text => `<div class="team">${text}</div>`;
+  if (S.phase === 'ready') {
+    const text = S.error ? t(S.error) : duel ? t(S.room ? 'duelInvited' : 'duelIntro') : t('worldIntro') + (you ? '' : ' ' + t('noPlace'));
+    const page = start(team(you ? t('playFor')(home(you)) : t(duel ? 'mDuel' : 'mWorld')), text, t(duel ? (S.room ? 'accept' : 'find') : 'go'));
+    return duel && !S.room ? page.replace(/<\/div>$/, ghost('invite', 'invite') + '</div>') : page;
+  }
+  if (S.phase === 'wait') {              // 等服务器、等对手、等朋友
+    if (R.done) return `<div class="intro">${team(t('waitRival'))}</div>`;
+    if (!R.waiting) return `<div class="intro">${team(t('wait'))}</div>`;
+    return R.host ? `<div class="intro">${team(t('roomTitle'))}<p>${t('roomNote')}</p><span class="link">${inviteLink(R.room)}</span><button class="big" id="copy">${t('copy')}</button>${ghost('cancel', 'cancel')}</div>`
+      : R.room ? `<div class="intro">${team(t('roomTitle'))}<p>${t('roomGone')}</p>${ghost('cancel', 'cancel')}</div>`
+      : `<div class="intro">${team(t('looking'))}<p>${t('lookingNote')}</p>${ghost('invite', 'invite')}${ghost('cancel', 'cancel')}</div>`;
+  }
+  const miss = R.miss.length ? t('missBelow') : '';
+  if (duel) {
+    const E = R.end, sec = ms => clock(Math.round(ms / 1000));
+    return start(`${team(t(E.result))}<div class="num">${E.you.ok} : ${E.rival.ok}</div>`, (E.left ? t('left') : t('times')(sec(E.you.ms), sec(E.rival.ms))) + (E.skip ? t(E.skip) : '') + miss, t('again')).replace(/<\/div>$/, ghost('invite', 'invite') + '</div>');
+  }
+  const rank = S.board.ranks.solo.findIndex(r => r.code === R.code) + 1;
+  return start(`<div>${t('worldEnd')}</div><div class="num">${R.marks.filter(Boolean).length} / ${ROUND}</div>`, (rank ? t('rankNow')(place(R.code), rank) : '') + miss, t('again'));
+}
+const inviteLink = room => location.href.split('#')[0] + '#duel-' + room;
+const dots = marks => `<span class="dots">${[...Array(ROUND).keys()].map(k => `<i class="${k >= marks.length ? '' : marks[k] ? 'good' : 'fail'}"></i>`).join('')}</span>`;
+function vsHTML(R) {                     // 对战时双方的进度
+  const side = (code, label, marks) => `<div><span>${code ? flag(code) : '👤'}</span><span class="who">${label}</span>${dots(marks)}</div>`;
+  return `<div class="vs">${side(R.code, t('you'), R.marks)}${side(R.rival, R.rival ? place(R.rival) : t('someone'), R.rivalMarks)}</div>`;
+}
+function boardHTML() {                   // 世界榜：默认前 8 名，自己不在里面就补在最后
+  const { ranks, you } = S.board, kind = S.tab, all = ranks[kind].map((r, k) => ({ ...r, no: k + 1 }));
+  let show = S.showAll ? all : all.slice(0, 8);
+  const mine = all.find(r => r.code === you);
+  if (mine && !show.includes(mine)) show = [...show, mine];
+  const tabs = ['solo', 'duel'].map(k => `<button id="tab-${k}" data-tab="${k}" aria-pressed="${k === kind}">${t(k)}</button>`).join('');
+  return `<h2>${t('board')}</h2><div class="seg">${tabs}</div>` + (all.length ? `<ol class="rank">${show.map(r => `<li class="${r.code === you ? 'me' : ''}"><span class="no">${r.no}</span><span class="flag">${flag(r.code)}</span><span class="who">${place(r.code)}<small>${t(kind + 'N')(r.total)}</small></span><span class="pts">${r.score.toFixed(1)}</span></li>`).join('')}</ol>` : `<p>${t('noRows')}</p>`)
+    + (all.length > 8 ? `<button class="more" id="more">${t(S.showAll ? 'fewer' : 'all')}</button>` : '') + `<p class="fine">${t(kind + 'Fine')}${t('fine')}</p>`;
+}
+function sayHTML(p) {                    // 配料下面那行小字
+  if (S.phase === 'wait') return t('checking');
+  if (S.hintStep === 'enough') return t('enough');
+  if (S.hintStep) return `${at(p.n, S.hintStep.step.i)}${S.lang === 'zh' ? '：' : ': '}${sentence(S.hintStep.g, p.n, S.hintStep.step, false)}`;
+  return S.sel === p.target ? '' : t('drafting');
+}
+function render() {
+  const p = S.puzzle, focus = document.activeElement?.id, R = S.run, online = S.mode === 'world' || S.mode === 'duel';
+  const resting = S.phase === 'ready' || S.phase === 'over' || (S.phase === 'wait' && (!R.p || R.done));
+  document.documentElement.lang = S.lang === 'zh' ? 'zh-CN' : 'en';
+  document.title = t('title');
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t));
+  $('lang').textContent = t('other');
+  $('how').innerHTML = t('how').map(x => `<li>${x}</li>`).join('');
+  $('mascot').innerHTML = art(0);
+  for (const m of MODES) $('m-' + m).setAttribute('aria-pressed', m === S.mode);
+  $('m-world').classList.toggle('hide', !S.board); $('m-duel').classList.toggle('hide', !S.board);
+
+  $('pearls').className = 'pearls' + (online ? ' five' : '') + (S.mode === 'duel' ? ' hide' : '');
+  $('pearls').innerHTML = online
+    ? [...Array(ROUND).keys()].map(k => `<i class="${!R ? '' : k < R.marks.length ? (R.marks[k] ? 'good' : 'fail') : k === R.marks.length && S.phase === 'play' ? 'cur' : ''}"></i>`).join('')
+    : LEVELS.map((_, k) => `<i class="${k < S.level ? 'on' : ''}"></i>`).join('');
+  if (S.mode === 'level') { $('now').textContent = t('level')(S.level); $('now').classList.remove('low'); }
+
+  $('play').classList.toggle('hide', resting);
+  $('tools').classList.toggle('hide', S.mode !== 'level');
+  $('board').innerHTML = (S.mode === 'duel' && R?.p && S.phase !== 'over' ? vsHTML(R) : '')
+    + (resting ? introHTML() : S.phase === 'answered' ? solvedGrid(p) : playGrid(p));
+
+  if (S.phase === 'answered') {
+    const good = S.picked === p.answer;
+    $('under').innerHTML = `<div class="say" role="status"><b class="${good ? 'ok' : 'bad'}">${t(good ? 'right' : 'wrong')}</b>${good ? '' : t('itIs')(tag(p.answer))}</div><button class="big" id="next">${t('next')}</button>`;
+  } else if (!resting) $('under').innerHTML = `<div class="jars">${p.order.map((v, k) => `<button id="j${k}" data-v="${v}" aria-label="${name(v)}">${art(v)}</button>`).join('')}</div><div class="say" role="status">${sayHTML(p)}</div>`;
+  $('hint').disabled = $('clear').disabled = $('skip').disabled = S.phase !== 'play';
+
+  const misses = S.phase === 'over' && R.miss.length;
+  $('why').classList.toggle('hide', !(S.phase === 'answered' || misses));
+  if (S.phase === 'answered') $('why').innerHTML = `<h2>${t('whyTitle')(name(p.answer))}</h2>${whyHTML(p, S.picked)}`;
+  else if (misses) $('why').innerHTML = `<h2>${t('missTitle')}</h2>` + R.miss.map(m => `<div class="miss"><div class="tray">${solvedGrid(m.p)}</div>${whyHTML(m.p, m.v)}</div>`).join('');
+
+  $('world').classList.toggle('hide', !S.board);
+  if (S.board) $('world').innerHTML = boardHTML();
+  $('s-streak').textContent = S.streak; $('s-top').textContent = S.top; $('s-best').textContent = S.best || '–';
+  if (focus) $(focus)?.focus({ preventScroll: true });
+  save();
+}
+
+/* ============================================================
+   玩法：闯关和计时赛
+   ============================================================ */
+function show(p) {                       // 把一道题摆上来
+  Object.assign(S, { puzzle: p, drafts: {}, picked: null, hintStep: null, sel: p.target, phase: 'play' });
+  render();
+}
+const deal = () => show(Puzzle.make(S.level));
+function answer(v) {
+  if (S.mode === 'world' || S.mode === 'duel') return sendAnswer(v);
+  const good = v === S.puzzle.answer;
+  S.level = Math.min(LEVELS.length, Math.max(1, S.level + (good ? 1 : -1)));
+  if (S.mode === 'timed') {
+    const R = S.run;
+    R.total++; R.top = Math.max(R.top, S.level);
+    if (good) R.ok++; else R.miss.push({ p: S.puzzle, v });
+    return deal();
+  }
+  S.streak = good ? S.streak + 1 : 0;
+  S.top = Math.max(S.top, S.level);
+  S.picked = v; S.phase = 'answered';
+  render();
+}
+function pick(v) {                       // 点了一种配料：选中 ? 就是作答，选中空格就是草稿
+  if (S.phase !== 'play') return;
+  if (S.sel === S.puzzle.target) return answer(v);
+  if (S.drafts[S.sel] === v) delete S.drafts[S.sel]; else S.drafts[S.sel] = v;
+  S.sel = S.puzzle.target; S.hintStep = null;
+  render();
+}
+function hint() {
+  const p = S.puzzle, g = p.clues.slice();
+  for (const i in S.drafts) {            // 草稿里对的算数，错的擦掉
+    if (S.drafts[i] === p.full[i]) g[i] = S.drafts[i]; else delete S.drafts[i];
+  }
+  const step = Puzzle.solve(g, p.n, p.target)[0];
+  if (step.i === p.target) S.hintStep = 'enough';
+  else { S.hintStep = { step, g }; S.drafts[step.i] = step.v; }
+  S.sel = p.target;
+  render();
+}
+function countdown(seconds, warn, done) {  // 右上角倒计时
+  clearInterval(S.timer);
+  const end = Date.now() + seconds * 1000;
+  const tick = () => {
+    const left = (end - Date.now()) / 1000;
+    $('now').textContent = clock(left); $('now').classList.toggle('low', left < warn);
+    if (left <= 0) { clearInterval(S.timer); done(); }
+  };
+  S.timer = setInterval(tick, 200); tick();
+}
+function startTimed() {
+  S.level = 1; S.run = { ok: 0, total: 0, top: 1, miss: [] };
+  deal();
+  countdown(GAME_SECONDS, 60, () => {
+    S.run.isBest = S.run.ok > S.best; S.best = Math.max(S.best, S.run.ok);
+    S.phase = 'over'; render();
+  });
+}
+
+/* ============================================================
+   玩法：世界和对战。题目和判分都在服务器（src 文件夹）
+   ============================================================ */
+async function api(path, body) {
+  const res = await fetch('api/' + path, body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+async function loadBoard() {             // 没有服务器（比如直接打开文件）就不显示世界赛
+  try {
+    const b = await api('board');
+    if (!b.ranks) return;
+    S.board = b;
+    if (S.room) setMode('duel'); else render();
+  } catch { /* 单机也能玩 */ }
+}
+function onlineFail(R, e) {
+  if (S.run !== R) return;               // 已经切走了，不用管
+  clearInterval(S.timer);
+  S.error = e?.message === '429' ? 'errFast' : 'errNet';
+  S.run = null; S.phase = 'ready'; $('now').textContent = ''; render();
+}
+function nextOnline(R, p) {
+  R.p = { ...p, order: [...Array(p.n).keys()].sort(() => Math.random() - 0.5) };
+  show(R.p);
+  countdown(R.seconds, 10, () => sendAnswer(null));
+}
+async function startWorld() {
+  const R = S.run = { marks: [], miss: [], p: null };
+  S.error = null; S.phase = 'wait'; render();
+  try {
+    const r = await api('start', {});
+    if (S.run !== R) return;
+    Object.assign(R, { id: r.id, code: r.code, seconds: r.seconds });
+    nextOnline(R, r.puzzle);
+  } catch (e) { onlineFail(R, e); }
+}
+async function sendAnswer(v) {
+  const R = S.run, p = R.p;
+  clearInterval(S.timer);
+  S.phase = 'wait'; render();
+  if (S.mode === 'duel') { R.last = v; return R.send({ type: 'answer', step: R.marks.length, pick: v }); }
+  try {
+    const r = await api('answer', { id: R.id, step: R.marks.length, pick: v });
+    if (S.run !== R) return;
+    R.marks.push(r.good);
+    if (!r.good) R.miss.push({ p, v });
+    if (r.puzzle) return nextOnline(R, r.puzzle);
+    S.board.ranks = r.ranks; S.tab = 'solo'; S.phase = 'over'; $('now').textContent = ''; render();
+  } catch (e) { onlineFail(R, e); }
+}
+
+/* ---------- 对战：和大厅（src/arena.js）一直连着，互相发消息 ---------- */
+function startDuel(room, host) {
+  stopDuel();
+  const R = S.run = { marks: [], miss: [], p: null, rival: null, rivalMarks: [], room, host };
+  const ws = new WebSocket(new URL('api/duel', location.href.split('#')[0]).href.replace(/^http/, 'ws'));
+  const ping = setInterval(() => R.send({ type: 'ping' }), 5000);
+  R.send = m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
+  R.stop = () => { clearInterval(ping); ws.close(); };
+  ws.onopen = () => R.send({ type: 'join', room });
+  ws.onclose = () => { clearInterval(ping); if (S.phase !== 'over') onlineFail(R); };
+  ws.onmessage = e => { if (S.run === R) hear(R, JSON.parse(e.data)); };
+  S.error = null; S.phase = 'wait'; render();
+}
+function hear(R, m) {
+  const mark = () => { R.marks.push(m.good); if (!m.good) R.miss.push({ p: R.p, v: R.last }); };
+  if (m.type === 'waiting') { R.waiting = true; render(); }
+  if (m.type === 'match') {
+    Object.assign(R, { code: m.code, rival: m.rival, seconds: m.seconds });
+    S.room = null; history.replaceState(null, '', location.pathname);   // 邀请链接用过就失效
+    nextOnline(R, m.puzzle);
+  }
+  if (m.type === 'next') { mark(); nextOnline(R, m.puzzle); }
+  if (m.type === 'done') { mark(); R.done = true; $('now').textContent = ''; render(); }
+  if (m.type === 'rival') { R.rivalMarks = m.marks; const bar = document.querySelector('.vs'); if (bar) bar.outerHTML = vsHTML(R); }
+  if (m.type === 'end') {
+    clearInterval(S.timer); $('now').textContent = '';
+    R.end = m; S.phase = 'over'; S.tab = 'duel';
+    if (m.ranks) S.board.ranks = m.ranks;
+    render();
+  }
+}
+function stopDuel() { const R = S.run; S.run = null; R?.stop?.(); }
+const invite = () => startDuel(Array.from(crypto.getRandomValues(new Uint8Array(6)), x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join(''), true);
+async function copyLink(btn) {
+  try { await navigator.clipboard.writeText(inviteLink(S.run.room)); btn.textContent = t('copied'); } catch { /* 不让复制的话，链接就在上面，可以手动选 */ }
+}
+
+/* ============================================================
+   按钮和键盘
+   ============================================================ */
+function setMode(m) {
+  if (m === S.mode) return;
+  clearInterval(S.timer); stopDuel();
+  if (S.mode === 'level') levelSave = { level: S.level, puzzle: S.puzzle, drafts: S.drafts, picked: S.picked, phase: S.phase, sel: S.sel };
+  Object.assign(S, { mode: m, run: null, hintStep: null, error: null });
+  if (m === 'level') { Object.assign(S, levelSave); levelSave = null; }
+  else {
+    S.phase = 'ready'; S.level = 1;
+    if (m === 'world') S.tab = 'solo';
+    if (m === 'duel') S.tab = 'duel';
+    $('now').textContent = m === 'timed' ? clock(GAME_SECONDS) : ''; $('now').classList.remove('low');
+  }
+  render();
+}
+for (const m of MODES) $('m-' + m).onclick = () => setMode(m);
+$('lang').onclick = () => { S.lang = S.lang === 'zh' ? 'en' : 'zh'; render(); };
+$('hint').onclick = hint;
+$('clear').onclick = () => { S.drafts = {}; S.hintStep = null; S.sel = S.puzzle.target; render(); };
+$('skip').onclick = deal;
+$('world').onclick = e => {
+  const tab = e.target.closest('[data-tab]');
+  if (tab) S.tab = tab.dataset.tab; else if (e.target.closest('#more')) S.showAll = !S.showAll; else return;
+  render();
+};
+$('board').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.id === 'go') return S.mode === 'timed' ? startTimed() : S.mode === 'world' ? startWorld() : startDuel(S.room);
+  if (b.id === 'invite') return invite();
+  if (b.id === 'copy') return copyLink(b);
+  if (b.id === 'cancel') { stopDuel(); S.phase = 'ready'; return render(); }
+  if (!b.dataset.i || S.phase !== 'play') return;
+  const i = +b.dataset.i;
+  S.sel = S.sel === i ? S.puzzle.target : i;
+  render();
+};
+$('under').onclick = e => {
+  if (e.target.closest('#next')) { deal(); $('board').scrollIntoView({ block: 'nearest' }); return; }
+  const b = e.target.closest('button[data-v]');
+  if (b) pick(+b.dataset.v);
+};
+addEventListener('keydown', e => {       // 电脑上可以按 1-5 选配料，答完按 N 下一题
+  if (e.ctrlKey || e.metaKey || e.altKey || S.phase === 'ready' || S.phase === 'over') return;
+  const v = S.puzzle.order[+e.key - 1];
+  if (v !== undefined) pick(v);
+  else if (e.key.toLowerCase() === 'n' && S.phase === 'answered') deal();
+});
+
+/* ---------- 开始：有存档就接着玩 ---------- */
+if (S.puzzle) {
+  S.phase = S.picked != null ? 'answered' : 'play';
+  S.sel = S.puzzle.target;
+  render();
+} else deal();
+loadBoard();
+}
+</script>
+</body>
+</html>
