@@ -1,12 +1,12 @@
 # 芋球数独 Taro Sudoku
 
-一个图形推理小游戏：每行每列，每种配料只出现一次，推出 **?** 是什么。可以自己闯关，也可以代表你的国家 / 地区和全世界的人比。
+**中文** · [English](README.en.md)
 
-*A small logic game in the browser. No repeats in any row or column. Work out the **?**. Play alone, or play for your country.*
+一个图形推理小游戏：每行每列，每种配料只出现一次，推出 **?** 是什么。可以自己闯关，也可以代表你的国家 / 地区和全世界的人比。
 
 ![游戏截图](screenshot.png)
 
-**Win a duel and you get a bowl of dessert.**
+**对战赢了，就有一碗糖水。**
 
 <img src="dessert.png" width="320" alt="对战赢了，得到一碗糖水">
 
