@@ -2,6 +2,8 @@
 
 **中文** · [English](README.en.md)
 
+**[▶ 在线玩](https://taro-sudoku.taroball.workers.dev/)**
+
 一个图形推理小游戏：每行每列，每种配料只出现一次，推出 **?** 是什么。可以自己闯关，也可以代表你的国家 / 地区和全世界的人比。
 
 ![游戏截图](screenshot.png)

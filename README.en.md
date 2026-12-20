@@ -2,6 +2,8 @@
 
 [中文](README.md) · **English**
 
+**[▶ Play now](https://taro-sudoku.taroball.workers.dev/)**
+
 A small logic game in the browser. Every topping appears once in each row and column. Work out what the **?** is. Play through the levels on your own, or play for your country or region against the rest of the world.
 
 ![Screenshot of the game](screenshot.en.png)
