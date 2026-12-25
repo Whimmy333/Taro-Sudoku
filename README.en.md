@@ -2,7 +2,7 @@
 
 [中文](README.md) · **English**
 
-**[▶ Play now](https://taro-sudoku.taroball.workers.dev/)**
+**[▶ Play now](https://taro-sudoku.mataroro.workers.dev/)**
 
 A small logic game in the browser. Every topping appears once in each row and column. Work out what the **?** is. Play through the levels on your own, or play for your country or region against the rest of the world.
 
@@ -63,6 +63,6 @@ The easiest things to change: colors are in `:root` at the top of `index.html`, 
 - **One lucky answer won't put a small country on top.** Score = (right + 10) ÷ (total + 20), so places with few answers start near 50.
 - **Leaving early doesn't help.** Unanswered World puzzles count as wrong, and leaving a duel counts as a loss.
 - **You can't farm points.** Duels with friends, or between two people on the same network, don't count toward the ranking.
-- **No personal data is stored.** Location comes from the network, and only the totals for each country or region are saved.
+- **No personal data is stored.** Location comes from the network, and the database only keeps the totals for each country or region. Each visit writes one log line with the country and browser language, nothing else. Find it in the Cloudflare dashboard under Workers & Pages → `taro-sudoku` → Observability.
 
 Known gap: this won't stop someone who writes a program to solve the puzzles. If that becomes a problem, Cloudflare Turnstile can be added.

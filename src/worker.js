@@ -53,7 +53,12 @@ export default {
     const route = `${request.method} ${new URL(request.url).pathname}`;
     try {
       await setup(env.DB);
-      if (route === 'GET /api/board') return json({ you: countryOf(request), ranks: await getRanks(env.DB) });
+      if (route === 'GET /api/board') {
+        // 网页每次打开都会来拿一次榜单，所以在这里记一条日志，只有国家和浏览器语言
+        const language = (request.headers.get('accept-language') || '').split(/[,;]/)[0];
+        console.log({ message: 'open', country: countryOf(request) || '', language });
+        return json({ you: countryOf(request), ranks: await getRanks(env.DB) });
+      }
       if (route === 'POST /api/answer') return await answer(request, env);
       if (route === 'POST /api/start' || route === 'GET /api/duel') {
         const { success } = await env.START_LIMIT.limit({ key: ipOf(request) });
